@@ -1,4 +1,4 @@
-# Immigrant Crime Rates?
+# Immigrant Incarceration Rates?
 
 ### Manhattan Institute Analysis
 [A Better Way to Measure Immigrant Crime Rates](https://manhattan.institute/article/a-better-way-to-measure-immigrant-crime-rates?utm_source=aristos&utm_medium=email&utm_campaign=minewsletters-miweekly&vcrmiid=3f64af8e-108f-40a0-ae95-683cee7f0634&vcrmeid=MzYyNjQ3NTMuNzJlZDAxYzI0ZDM3ODViZmVmNTM5MGI3NjcwZjAyN2YzZWJhMWEzYw)
