@@ -10,3 +10,7 @@ How much does MI's conclusions depend on the authors' sample restrictions?
 - **Incarceration Proxy:** living in institutional group quarters [GQ == 3]
 - **Natives:** Born in the 50 states or DC, or born abroad to American parents
 - **Foreign-born:** Everyone else, but also including those born in US territories??????? 
+
+### Census definitions
+ **Natives:** Born in the 50 states, DC, or US territories; born abroad to American parents
+- **Foreign-born:** Everyone else
