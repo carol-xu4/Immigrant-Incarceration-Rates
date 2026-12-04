@@ -12,5 +12,5 @@ How much does MI's conclusions depend on the authors' sample restrictions?
 - **Foreign-born:** Everyone else, but also including those born in US territories??????? 
 
 ### Census definitions
- **Natives:** Born in the 50 states, DC, or US territories; born abroad to American parents
+- **Natives:** Born in the 50 states, DC, or US territories; born abroad to American parents
 - **Foreign-born:** Everyone else
