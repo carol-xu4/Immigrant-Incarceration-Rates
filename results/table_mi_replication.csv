@@ -1,0 +1,5 @@
+sample,comparison,mi_regression_or,raw_or
+Arrived by 15,All US-born,0.65,0.67
+Arrived by 15,US-born non-Hispanic white,1.25,1.23
+All arrival ages,All US-born,0.44,0.45
+All arrival ages,US-born non-Hispanic white,0.82,0.83
