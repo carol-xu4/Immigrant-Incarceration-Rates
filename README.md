@@ -37,8 +37,8 @@ Territory-born men counted as immigrants (MI main sample: men 18-54, arrived by 
 | *US-born men (comparison)* | | *2.56%* | | |
 
 ### Replicating MI's Table 1
-Men 18-54, 2008-2024 pooled, MI definitions. Mine = raw odds ratios (no controls)
-| Sample | Group | Rate | vs. US-born (mine) | vs. US-born (MI) | vs. US-born whites (mine) | vs. US-born whites (MI) |
+Men 18-54, 2008-2024 pooled, MI definitions. Cato = raw odds ratios (no controls)
+| Sample | Group | Rate | vs. US-born (Cato) | vs. US-born (MI) | vs. US-born whites (Cato) | vs. US-born whites (MI) |
 |---|---|---|---|---|---|---|
 | Arrived by 15 | All immigrants | 1.69% | 0.65 | 0.65 | 1.19 | 1.25 |
 | | Legal | 1.39% | 0.54 | 0.52 | 0.98 | 0.98 |
