@@ -1,22 +1,7 @@
-# Immigrant Incarceration Rates?
+# Immigrant Incarceration Rates
 
 ### Manhattan Institute Analysis
 [A Better Way to Measure Immigrant Crime Rates](https://manhattan.institute/article/a-better-way-to-measure-immigrant-crime-rates?utm_source=aristos&utm_medium=email&utm_campaign=minewsletters-miweekly&vcrmiid=3f64af8e-108f-40a0-ae95-683cee7f0634&vcrmeid=MzYyNjQ3NTMuNzJlZDAxYzI0ZDM3ODViZmVmNTM5MGI3NjcwZjAyN2YzZWJhMWEzYw)
-
-### Pulling the same sample
-How much does MI's conclusions depend on the authors' sample restrictions?
-- **Source:** IPUMS USA, ACS 1-year samples, 2006-2024
-- **Cases:** Males, ages 18-54
-- **Incarceration Proxy:** living in institutional group quarters [GQ == 3]
-- **Natives:** Born in the 50 states or DC, or born abroad to American parents
-- **Foreign-born:** Everyone else, but also including those born in US territories??????? 
-- **Two samples:**
-    - **Arrived by 15 (MI's main sample):** foreign-born limited to those who arrived at or before age 15
-    - **All arrival ages:** all foreign-born, excluding those in the US 1 year or less
-
-### Census definitions
-- **Natives:** Born in the 50 states, DC, or US territories; born abroad to American parents
-- **Foreign-born:** Everyone else
 
 ### Who MI left out
 Ages 18-54, 2008-2024, average per year. Foreign-born = MI's definition (incl. territory-born)
