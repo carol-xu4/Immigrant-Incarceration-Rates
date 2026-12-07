@@ -183,3 +183,321 @@ ggplot(or_by_year, aes(x = year, y = odds_ratio, color = definition, linetype = 
   theme_cato
 
 ggsave("results/odds_ratio_by_year_by15.png", width = 15, height = 10, device = png)
+
+acs = acs %>%
+  mutate(yrs_us = pmin(year - yrimmig, 30))
+
+## Incarceration by years in the US and legal status, men ----------------------------------
+acs = acs %>%
+  mutate(yrs_us = pmin(year - yrimmig, 30))   # topcoded at 30+
+
+imm_men = acs %>%
+  filter(sex == 1, immig_status != "Native-born citizens", !is.na(yrs_us))   # includes years 0-1 (ICE detention)
+
+rates_yrs_status = bind_rows(
+  imm_men %>% mutate(group = "All immigrants"),
+  imm_men %>% mutate(group = as.character(immig_status))) %>%
+  group_by(group, yrs_us) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            .groups = "drop") %>%
+  mutate(rate_pct = 100 * incarcerated / population)
+
+print(rates_yrs_status, n = Inf)
+
+write_csv(rates_yrs_status, "results/rate_by_years_in_us_status_men.csv")
+
+# US-born reference lines (men)
+us_ref = acs %>%
+  filter(sex == 1, immig_status == "Native-born citizens") %>%
+  summarise(all   = 100 * sum(perwt * incarc) / sum(perwt),
+            white = 100 * sum(perwt * incarc * (race == 1 & hispan == 0)) /
+                          sum(perwt * (race == 1 & hispan == 0)))
+
+colors_status = c(
+  "All immigrants"     = "#0D0E51",
+  "Legal immigrants"   = "#7C756D",
+  "Illegal immigrants" = "#C97703")
+
+ggplot(rates_yrs_status, aes(x = yrs_us, y = rate_pct, color = group)) +
+  geom_hline(yintercept = us_ref$all,   color = "#3043B4", linetype = "dashed", linewidth = 1) +
+  geom_hline(yintercept = us_ref$white, color = "gray40",  linetype = "dashed", linewidth = 1) +
+  annotate("text", x = 30, y = us_ref$all + 0.08,   hjust = 1, size = 7, color = "#3043B4",
+           label = paste0("US-born men (", sprintf("%.2f", us_ref$all), "%)")) +
+  annotate("text", x = 30, y = us_ref$white + 0.08, hjust = 1, size = 7, color = "gray40",
+           label = paste0("US-born non-Hispanic white men (", sprintf("%.2f", us_ref$white), "%)")) +
+  geom_line(linewidth = 1.8) +
+  scale_color_manual(values = colors_status, breaks = names(colors_status)) +
+  scale_x_continuous(breaks = seq(0, 30, by = 5),
+                     labels = c(seq(0, 25, by = 5), "30+"), expand = c(0.02, 0)) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(0, NA), expand = c(0.02, 0)) +
+  labs(
+    title = "Immigrant Men's Incarceration Rate by Years in the US",
+    subtitle = "Men ages 18–54, ACS 2008–2024 pooled; rates at 0–1 years include ICE detention\nPeople born in US territories counted as US-born",
+    x = "Years in the US", y = NULL, color = NULL,
+    caption = "Source: ACS 2008–2024 via IPUMS. Incarceration = institutional group quarters. Legal status imputed (residual method), with undercount adjustment for illegal immigrants.") +
+  theme_cato +
+  theme(axis.title.x = element_text(size = 20, color = "gray40", margin = margin(t = 10)))
+
+ggsave("results/rate_by_years_in_us_status_men.png", width = 15, height = 10, device = png)
+
+## Incarceration by years in the US and legal status, men, 2021-2024 pooled -----------------
+imm_men_2124 = acs %>%
+  filter(year %in% 2021:2024, sex == 1, immig_status != "Native-born citizens", !is.na(yrs_us))   # includes years 0-1 (ICE detention)
+
+rates_yrs_status_2124 = bind_rows(
+  imm_men_2124 %>% mutate(group = "All immigrants"),
+  imm_men_2124 %>% mutate(group = as.character(immig_status))) %>%
+  group_by(group, yrs_us) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            .groups = "drop") %>%
+  mutate(rate_pct = 100 * incarcerated / population)
+
+print(rates_yrs_status_2124, n = Inf)
+write_csv(rates_yrs_status_2124, "results/rate_by_years_in_us_status_men_2021_2024.csv")
+
+# US-born reference lines (men, 2021-2024)
+us_ref_2124 = acs %>%
+  filter(year %in% 2021:2024, sex == 1, immig_status == "Native-born citizens") %>%
+  summarise(all   = 100 * sum(perwt * incarc) / sum(perwt),
+            white = 100 * sum(perwt * incarc * (race == 1 & hispan == 0)) /
+                          sum(perwt * (race == 1 & hispan == 0)))
+
+ggplot(rates_yrs_status_2124, aes(x = yrs_us, y = rate_pct, color = group)) +
+  geom_hline(yintercept = us_ref_2124$all,   color = "#3043B4", linetype = "dashed", linewidth = 1) +
+  geom_hline(yintercept = us_ref_2124$white, color = "gray40",  linetype = "dashed", linewidth = 1) +
+  annotate("text", x = 30, y = us_ref_2124$all + 0.08,   hjust = 1, size = 7, color = "#3043B4",
+           label = paste0("US-born men (", sprintf("%.2f", us_ref_2124$all), "%)")) +
+  annotate("text", x = 30, y = us_ref_2124$white + 0.08, hjust = 1, size = 7, color = "gray40",
+           label = paste0("US-born non-Hispanic white men (", sprintf("%.2f", us_ref_2124$white), "%)")) +
+  geom_line(linewidth = 1.8) +
+  scale_color_manual(values = colors_status, breaks = names(colors_status)) +
+  scale_x_continuous(breaks = seq(0, 30, by = 5),
+                     labels = c(seq(0, 25, by = 5), "30+"), expand = c(0.02, 0)) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(0, NA), expand = c(0.02, 0)) +
+  labs(
+    title = "Immigrant Men's Incarceration Rate by Years in the US, 2021–2024",
+    subtitle = "Men ages 18–54, ACS 2021–2024 pooled; rates at 0–1 years include ICE detention\nPeople born in US territories counted as US-born",
+    x = "Years in the US", y = NULL, color = NULL,
+    caption = "Source: ACS 2021–2024 via IPUMS. Incarceration = institutional group quarters. Legal status imputed (residual method), with undercount adjustment for illegal immigrants.") +
+  theme_cato +
+  theme(axis.title.x = element_text(size = 20, color = "gray40", margin = margin(t = 10)))
+
+ggsave("results/rate_by_years_in_us_status_men_2021_2024.png", width = 15, height = 10, device = png)
+
+## Incarceration by years in the US and legal status, men + women, 2021-2024 pooled ----------
+imm_all_2124 = acs %>%
+  filter(year %in% 2021:2024, immig_status != "Native-born citizens", !is.na(yrs_us))   # includes years 0-1 (ICE detention)
+
+rates_yrs_status_all_2124 = bind_rows(
+  imm_all_2124 %>% mutate(group = "All immigrants"),
+  imm_all_2124 %>% mutate(group = as.character(immig_status))) %>%
+  group_by(group, yrs_us) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            .groups = "drop") %>%
+  mutate(rate_pct = 100 * incarcerated / population)
+
+print(rates_yrs_status_all_2124, n = Inf)
+write_csv(rates_yrs_status_all_2124, "results/rate_by_years_in_us_status_all_2021_2024.csv")
+
+# US-born reference lines (men + women, 2021-2024)
+us_ref_all_2124 = acs %>%
+  filter(year %in% 2021:2024, immig_status == "Native-born citizens") %>%
+  summarise(all   = 100 * sum(perwt * incarc) / sum(perwt),
+            white = 100 * sum(perwt * incarc * (race == 1 & hispan == 0)) /
+                          sum(perwt * (race == 1 & hispan == 0)))
+
+ggplot(rates_yrs_status_all_2124, aes(x = yrs_us, y = rate_pct, color = group)) +
+  geom_hline(yintercept = us_ref_all_2124$all,   color = "#3043B4", linetype = "dashed", linewidth = 1) +
+  geom_hline(yintercept = us_ref_all_2124$white, color = "gray40",  linetype = "dashed", linewidth = 1) +
+  annotate("text", x = 30, y = us_ref_all_2124$all + 0.05,   hjust = 1, size = 7, color = "#3043B4",
+           label = paste0("US-born (", sprintf("%.2f", us_ref_all_2124$all), "%)")) +
+  annotate("text", x = 30, y = us_ref_all_2124$white + 0.05, hjust = 1, size = 7, color = "gray40",
+           label = paste0("US-born non-Hispanic white (", sprintf("%.2f", us_ref_all_2124$white), "%)")) +
+  geom_line(linewidth = 1.8) +
+  scale_color_manual(values = colors_status, breaks = names(colors_status)) +
+  scale_x_continuous(breaks = seq(0, 30, by = 5),
+                     labels = c(seq(0, 25, by = 5), "30+"), expand = c(0.02, 0)) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(0, NA), expand = c(0.02, 0)) +
+  labs(
+    title = "Immigrant Incarceration Rate by Years in the US, 2021–2024",
+    subtitle = "Men and women ages 18–54, ACS 2021–2024 pooled; rates at 0–1 years include ICE detention\nPeople born in US territories counted as US-born",
+    x = "Years in the US", y = NULL, color = NULL,
+    caption = "Source: ACS 2021–2024 via IPUMS. Incarceration = institutional group quarters. Legal status imputed (residual method), with undercount adjustment for illegal immigrants.") +
+  theme_cato +
+  theme(axis.title.x = element_text(size = 20, color = "gray40", margin = margin(t = 10)))
+
+ggsave("results/rate_by_years_in_us_status_all_2021_2024.png", width = 15, height = 10, device = png)
+
+# who is in the 30+ years group -----------------------------------------------------------------
+yrs30 = acs %>%
+  filter(year %in% 2021:2024, sex == 1, immig_status != "Native-born citizens", yrs_us == 30)
+
+# By chart group (all, legal, illegal)
+bind_rows(
+  yrs30 %>% mutate(group = "All immigrants"),
+  yrs30 %>% mutate(group = as.character(immig_status))) %>%
+  group_by(group) %>%
+  summarise(records_total        = n(),
+            records_incarcerated = sum(incarc),
+            population_wt        = sum(perwt),
+            incarcerated_wt      = sum(perwt * incarc),
+            rate_pct             = 100 * incarcerated_wt / population_wt)
+
+# By citizenship
+yrs30 %>%
+  mutate(group = case_when(
+    citizen == 2                         ~ "Naturalized citizen",
+    immig_status == "Legal immigrants"   ~ "Noncitizen, coded legal",
+    immig_status == "Illegal immigrants" ~ "Noncitizen, coded illegal")) %>%
+  group_by(group) %>%
+  summarise(records_total        = n(),
+            records_incarcerated = sum(incarc),
+            population_wt        = sum(perwt),
+            incarcerated_wt      = sum(perwt * incarc),
+            rate_pct             = 100 * incarcerated_wt / population_wt)
+
+# 1. Numerator vs. denominator: size, age, arrival year, marital status
+ill30 = acs %>%
+  filter(year %in% 2021:2024, sex == 1, immig_status == "Illegal immigrants", yrs_us == 30)
+
+ill30 %>%
+  group_by(incarcerated = incarc == 1) %>%
+  summarise(n_records      = n(),
+            population     = sum(perwt),
+            mean_age       = weighted.mean(age, perwt),
+            median_yrimmig = median(yrimmig),
+            pct_married    = 100 * weighted.mean(marst %in% 1:2, perwt))
+
+# 2.among long-term noncitizen men, how often is each group coded illegal?
+acs %>%
+  filter(year %in% 2021:2024, sex == 1, citizen == 3, yrs_us == 30) %>%
+  group_by(incarcerated = incarc == 1) %>%
+  summarise(n_records   = n(),
+            pct_illegal = 100 * weighted.mean(immig_status == "Illegal immigrants", perwt))
+
+# 3. Arrival years in the illegal 30+ group
+ill30 %>%
+  mutate(arrival = cut(yrimmig, c(-Inf, 1981, 1985, 1990, Inf),
+                       labels = c("Before 1982", "1982-1985", "1986-1990", "1991+"))) %>%
+  count(incarcerated = incarc == 1, arrival, wt = perwt)
+
+## Long-term (30+ yrs) immigrant men by citizenship, 2021-2024 ---------------------------------
+acs %>%
+  filter(year %in% 2021:2024, sex == 1, immig_status != "Native-born citizens", yrs_us == 30) %>%
+  mutate(group = case_when(
+    citizen == 2                              ~ "Naturalized citizen",
+    immig_status == "Legal immigrants"        ~ "Noncitizen, coded legal",
+    immig_status == "Illegal immigrants"      ~ "Noncitizen, coded illegal")) %>%
+  group_by(group) %>%
+  summarise(n_records    = n(),
+            population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            rate_pct     = 100 * incarcerated / population)
+
+# avg age of arrival for all immigrants
+imm = acs %>%
+  filter(immig_status != "Native-born citizens", !is.na(arr_age))
+
+bind_rows(
+  imm %>% mutate(group = "All immigrants"),
+  imm %>% mutate(group = as.character(immig_status))) %>%
+  group_by(group, incarcerated = incarc == 1) %>%
+  summarise(records         = n(),
+            population_wt   = sum(perwt),
+            mean_arr_age    = weighted.mean(arr_age, perwt),
+            pct_arrived_by15 = 100 * weighted.mean(arr_age <= 15, perwt),
+            .groups = "drop")
+
+acs %>%
+  filter(immig_status != "Native-born citizens", !is.na(arr_age)) %>%
+  group_by(incarcerated = incarc == 1) %>%
+  summarise(records          = n(),
+            population_wt    = sum(perwt),
+            mean_arr_age     = weighted.mean(arr_age, perwt),
+            pct_arrived_by15 = 100 * weighted.mean(arr_age <= 15, perwt))
+
+acs %>%
+  filter(immig_status != "Native-born citizens", !is.na(arr_age)) %>%
+  summarise(records          = n(),
+            population_wt    = sum(perwt),
+            mean_arr_age     = weighted.mean(arr_age, perwt),
+            pct_arrived_by15 = 100 * weighted.mean(arr_age <= 15, perwt))
+
+funnel(acs, status_mi) %>% filter(group == "Illegal immigrants")
+
+
+## FINAL table: Illegal immigrants only ------------------------------------------------------
+# MI sample: men who arrived by 15; territories counted as foreign; 2008-2024 pooled
+acs %>%
+  filter(sex == 1, in_mi_by15, status_mi %in% c("US-born", "Illegal immigrants")) %>%
+  group_by(status_mi) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[status_mi == "US-born"] / (100 - rate_pct[status_mi == "US-born"])))
+
+# Men who arrived by 15; territories counted as foreign; 2024
+acs %>%
+  filter(year == 2024, sex == 1, in_mi_by15, status_mi %in% c("US-born", "Illegal immigrants")) %>%
+  group_by(status_mi) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[status_mi == "US-born"] / (100 - rate_pct[status_mi == "US-born"])))
+
+# Men and women who arrived by 15; territories counted as foreign; 2024
+acs %>%
+  filter(year == 2024, in_mi_by15, status_mi %in% c("US-born", "Illegal immigrants")) %>%
+  group_by(status_mi) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[status_mi == "US-born"] / (100 - rate_pct[status_mi == "US-born"])))
+
+# Men and women who arrived by 15; territories counted as US; 2024
+acs %>%
+  filter(year == 2024,
+         immig_status == "Native-born citizens" |
+           (immig_status == "Illegal immigrants" & !is.na(arr_age) & arr_age <= 15)) %>%
+  group_by(immig_status) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[immig_status == "Native-born citizens"] / (100 - rate_pct[immig_status == "Native-born citizens"])))
+
+# Men and women; 5+ years residence; territories counted as US; 2024
+acs %>%
+  filter(year == 2024,
+         immig_status == "Native-born citizens" |
+           (immig_status == "Illegal immigrants" & year - yrimmig >= 5)) %>%
+  group_by(immig_status) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[immig_status == "Native-born citizens"] / (100 - rate_pct[immig_status == "Native-born citizens"])))
+
+# Men and women; 10+ years residence; territories counted as US; 2024
+acs %>%
+  filter(year == 2024,
+         immig_status == "Native-born citizens" |
+           (immig_status == "Illegal immigrants" & year - yrimmig >= 10)) %>%
+  group_by(immig_status) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[immig_status == "Native-born citizens"] / (100 - rate_pct[immig_status == "Native-born citizens"])))
+
+# Men and women; 15+ years residence; territories counted as US; 2024
+acs %>%
+  filter(year == 2024,
+         immig_status == "Native-born citizens" |
+           (immig_status == "Illegal immigrants" & year - yrimmig >= 15)) %>%
+  group_by(immig_status) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[immig_status == "Native-born citizens"] / (100 - rate_pct[immig_status == "Native-born citizens"])))
+
+# All illegal immigrants; territories counted as US; 2024
+acs %>%
+  filter(year == 2024, immig_status %in% c("Native-born citizens", "Illegal immigrants")) %>%
+  group_by(immig_status) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[immig_status == "Native-born citizens"] / (100 - rate_pct[immig_status == "Native-born citizens"])))

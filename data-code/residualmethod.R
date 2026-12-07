@@ -135,3 +135,13 @@ acs = acs %>%
         -hlegal, -undercount, -related)
 
 saveRDS(acs, "data/output/acs_residualmethod.rds")
+
+# puerto ricans????
+# MI's main sample: men 18-54, arrived by 15, 2008-2024; immigrants = MI definition (incl. territory-born)
+acs %>%
+  filter(sex == 1, in_mi_by15, status_mi != "US-born") %>%
+  summarise(
+    incarcerated_all = sum(perwt * incarc),
+    incarcerated_pr  = sum(perwt * incarc * (bpl == 110)),
+    pct_pr           = 100 * incarcerated_pr / incarcerated_all
+  )

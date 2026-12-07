@@ -411,6 +411,8 @@ rates_yrs = acs %>%
             .groups = "drop") %>%
   mutate(rate_pct = 100 * incarcerated / population)
 
+print(rates_yrs, n = Inf)
+
 # US-born reference rates by sex
 us_ref = acs %>%
   filter(nativity_census == "US-born") %>%
@@ -437,6 +439,18 @@ ggplot(rates_yrs, aes(x = yrs_us, y = rate_pct, color = sex_lab)) +
   theme(axis.title.x = element_text(size = 20, color = "gray40", margin = margin(t = 10)))
 
 ggsave("results/rate_by_years_in_us.png", width = 15, height = 10, device = png)
+
+## Years in the US, arrived by age 15 ---------------------------------------------------------
+rates_yrs_by15 = acs %>%
+  filter(nativity_census == "Foreign-born", !is.na(yrs_us), arr_age <= 15) %>%
+  mutate(sex_lab = if_else(sex == 1, "Men", "Women")) %>%
+  group_by(sex_lab, yrs_us) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            .groups = "drop") %>%
+  mutate(rate_pct = 100 * incarcerated / population)
+
+print(rates_yrs_by15, n = Inf)
 
 ## Table: 5-year bins --------------------------------------------------------------
 table_yrs = acs %>%
@@ -486,3 +500,138 @@ ggplot(rates_yrs_2024, aes(x = yrs_us, y = rate_pct, color = sex_lab)) +
   theme(axis.title.x = element_text(size = 20, color = "gray40", margin = margin(t = 10)))
 
 ggsave("results/rate_by_years_in_us_2024.png", width = 15, height = 10, device = png)
+
+## Share of immigrants (ages 18-54) who arrived by age 15 -----------------------------------
+# MI definition (territory-born = foreign-born)
+acs %>%
+  filter(nativity_mi == "Foreign-born", !is.na(arr_age)) %>%
+  mutate(sex_lab = if_else(sex == 1, "Men", "Women")) %>%
+  bind_rows(mutate(., sex_lab = "Men + women")) %>%
+  group_by(sex_lab) %>%
+  summarise(pct_arrived_by15 = 100 * weighted.mean(arr_age <= 15, perwt))
+
+# Census definition (territory-born = US-born)
+acs %>%
+  filter(nativity_census == "Foreign-born", !is.na(arr_age)) %>%
+  mutate(sex_lab = if_else(sex == 1, "Men", "Women")) %>%
+  bind_rows(mutate(., sex_lab = "Men + women")) %>%
+  group_by(sex_lab) %>%
+  summarise(pct_arrived_by15 = 100 * weighted.mean(arr_age <= 15, perwt))
+
+  ## Share of immigrants (ages 18-54) who arrived by age 15, 2024 only -----------------------
+# MI definition (territory-born = foreign-born)
+acs %>%
+  filter(year == 2024, nativity_mi == "Foreign-born", !is.na(arr_age)) %>%
+  mutate(sex_lab = if_else(sex == 1, "Men", "Women")) %>%
+  bind_rows(mutate(., sex_lab = "Men + women")) %>%
+  group_by(sex_lab) %>%
+  summarise(pct_arrived_by15 = 100 * weighted.mean(arr_age <= 15, perwt))
+
+# Census definition (territory-born = US-born)
+acs %>%
+  filter(year == 2024, nativity_census == "Foreign-born", !is.na(arr_age)) %>%
+  mutate(sex_lab = if_else(sex == 1, "Men", "Women")) %>%
+  bind_rows(mutate(., sex_lab = "Men + women")) %>%
+  group_by(sex_lab) %>%
+  summarise(pct_arrived_by15 = 100 * weighted.mean(arr_age <= 15, perwt))
+
+## US-born men: incarceration rate by age -------------------------------------------------
+us_by_age = acs %>%
+  filter(sex == 1, nativity_census == "US-born") %>%
+  group_by(age) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            rate_pct     = 100 * incarcerated / population,
+            .groups = "drop")
+
+print(us_by_age, n = Inf)
+
+# US born with and without black people
+## US-born men: all vs. excluding Black vs. non-Hispanic white only
+us_rates = acs %>%
+  filter(sex == 1, nativity_mi == "US-born") %>%
+  mutate(nh_black  = race == 2 & hispan == 0,
+         any_black = race == 2,
+         nh_white  = race == 1 & hispan == 0)
+
+bind_rows(
+  us_rates %>% mutate(group = "1. All US-born men"),
+  us_rates %>% filter(!nh_black)  %>% mutate(group = "2. Excluding non-Hispanic Black"),
+  us_rates %>% filter(!any_black) %>% mutate(group = "3. Excluding all Black (incl. Hispanic Black)"),
+  us_rates %>% filter(nh_white)   %>% mutate(group = "4. Non-Hispanic white only (MI's benchmark)")) %>%
+  group_by(group) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            rate_pct     = 100 * incarcerated / population,
+            .groups = "drop")
+
+print(us_rates, n = Inf)
+
+
+
+
+## FINAL TABLE --------------------------------------------------------------------------------------------
+# MI: men who arrived by 15; territories counted as foreign; 2006-2024 pooled
+acs %>%
+  filter(sex == 1, in_mi_by15) %>%
+  group_by(nativity_mi) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[nativity_mi == "US-born"] / (100 - rate_pct[nativity_mi == "US-born"])))
+
+# Men who arrived by 15; territories counted as foreign; 2024
+acs %>%
+  filter(year == 2024, sex == 1, in_mi_by15) %>%
+  group_by(nativity_mi) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[nativity_mi == "US-born"] / (100 - rate_pct[nativity_mi == "US-born"])))
+
+# Men and women who arrived by 15; territories counted as foreign; 2024
+acs %>%
+  filter(year == 2024, in_mi_by15) %>%
+  group_by(nativity_mi) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[nativity_mi == "US-born"] / (100 - rate_pct[nativity_mi == "US-born"])))
+
+# Men and women who arrived by 15; territories counted as US; 2024
+acs %>%
+  filter(year == 2024, in_census_by15) %>%
+  group_by(nativity_census) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[nativity_census == "US-born"] / (100 - rate_pct[nativity_census == "US-born"])))
+
+# Men and women; 5+ years residence; territories counted as US; 2024
+acs %>%
+  filter(year == 2024, nativity_census == "US-born" | (year - yrimmig >= 5)) %>%
+  group_by(nativity_census) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[nativity_census == "US-born"] / (100 - rate_pct[nativity_census == "US-born"])))
+
+# Men and women; 10+ years residence; territories counted as US; 2024
+acs %>%
+  filter(year == 2024, nativity_census == "US-born" | (year - yrimmig >= 10)) %>%
+  group_by(nativity_census) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[nativity_census == "US-born"] / (100 - rate_pct[nativity_census == "US-born"])))
+
+# Men and women; 15+ years residence; territories counted as US; 2024
+acs %>%
+  filter(year == 2024, nativity_census == "US-born" | (year - yrimmig >= 15)) %>%
+  group_by(nativity_census) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[nativity_census == "US-born"] / (100 - rate_pct[nativity_census == "US-born"])))
+
+# All immigrants; territories counted as US; 2024
+acs %>%
+  filter(year == 2024) %>%
+  group_by(nativity_census) %>%
+  summarise(population = sum(perwt), incarcerated = sum(perwt * incarc)) %>%
+  mutate(rate_pct   = 100 * incarcerated / population,
+         odds_ratio = (rate_pct / (100 - rate_pct)) / (rate_pct[nativity_census == "US-born"] / (100 - rate_pct[nativity_census == "US-born"])))
+
