@@ -14,3 +14,77 @@ How much does MI's conclusions depend on the authors' sample restrictions?
 ### Census definitions
 - **Natives:** Born in the 50 states, DC, or US territories; born abroad to American parents
 - **Foreign-born:** Everyone else
+
+### Who MI left out
+Ages 18-54, 2008-2024, average per year. Foreign-born = MI's definition (incl. territory-born)
+| | Foreign-born | % | Incarcerated foreign-born | % |
+|---|---|---|---|---|
+| Kept (men, arrived by 15) | 4,238,225 | 14.4% | 71,438 | 37.4% |
+| Dropped: women | 14,572,787 | 49.6% | 13,365 | 7.0% |
+| Dropped: men who arrived after 15 | 10,584,372 | 36.0% | 106,162 | 55.6% |
+| **Total** | **29,395,384** | **100%** | **190,965** | **100%** |
+- MI's main comparison covers 14% of immigrants ages 18-54
+- Among men only: MI keeps 29% of foreign-born men, but 40% of incarcerated foreign-born men
+
+Territory-born men counted as immigrants (MI main sample: men 18-54, arrived by 15, 2008-2024)
+| Birthplace | Per year | Incarceration rate | % of MI's immigrants | % of MI's incarcerated immigrants |
+|---|---|---|---|---|
+| Puerto Rico | 195,839 | 4.53% | 4.62% | 12.4% |
+| Guam | 20,089 | 1.69% | 0.47% | 0.48% |
+| US Virgin Islands | 11,219 | 4.98% | 0.27% | 0.78% |
+| American Samoa | 6,006 | 5.31% | 0.14% | 0.45% |
+| **All territories** | **233,153** | **4.33%** | **5.50%** | **14.1%** |
+| *US-born men (comparison)* | | *2.56%* | | |
+
+### Replicating MI's Table 1
+Men 18-54, 2008-2024 pooled, MI definitions. Mine = raw odds ratios (no controls)
+| Sample | Group | Rate | vs. US-born (mine) | vs. US-born (MI) | vs. US-born whites (mine) | vs. US-born whites (MI) |
+|---|---|---|---|---|---|---|
+| Arrived by 15 | All immigrants | 1.69% | 0.65 | 0.65 | 1.19 | 1.25 |
+| | Legal | 1.39% | 0.54 | 0.52 | 0.98 | 0.98 |
+| | Illegal | 2.78% | 1.09 | 1.08 | 1.99 | 2.13 |
+| | US-born | 2.56% | 1 | 1 | | |
+| | US-born whites | 1.42% | | | 1 | 1 |
+| All arrival ages | All immigrants | 1.15% | 0.44 | 0.44 | 0.81 | 0.82 |
+| | Legal | 0.91% | 0.35 | 0.34 | 0.64 | 0.64 |
+| | Illegal | 1.63% | 0.63 | 0.60 | 1.15 | 1.14 |
+| | US-born | 2.55% | 1 | 1 | | |
+| | US-born whites | 1.42% | | | 1 | 1 |
+- MI's year, state, and age fixed effects barely change anything
+- MI never reports rates or counts, only odds ratios
+
+### Correcting MI's definitions
+Ages 18-54, 2006-2024 pooled. Rate ratio = foreign-born rate ÷ US-born rate
+| Sample | Definition | US-born rate | Foreign-born rate | Rate ratio |
+|---|---|---|---|---|
+| All arrival ages | MI: men, territories = foreign-born | 2.56% | 1.21% | 0.47 |
+| | Men, territories = US-born | 2.57% | 1.10% | 0.43 |
+| | Men + women, territories = US-born | 1.47% | 0.60% | 0.41 |
+| Arrived by 15 | MI: men, territories = foreign-born | 2.56% | 1.73% | 0.67 |
+| | Men, territories = US-born | 2.57% | 1.57% | 0.61 |
+| | Men + women, territories = US-born | 1.47% | 0.87% | 0.60 |
+
+### Pooling hides the trend
+Rate ratio (foreign-born ÷ US-born)
+| Sample | Definition | Pooled 2006-2024 | 2022-2024 | 2024 |
+|---|---|---|---|---|
+| All arrival ages | MI | 0.47 | 0.40 | 0.43 |
+| | Corrected | 0.41 | 0.35 | 0.37 |
+| Arrived by 15 | MI | 0.67 | 0.54 | 0.58 |
+| | Corrected | 0.60 | 0.49 | 0.52 |
+
+### 2024 only (MI definitions, men 18-54, raw odds ratios)
+| Sample | Group | Rate | vs. US-born | vs. US-born whites |
+|---|---|---|---|---|
+| Arrived by 15 | All immigrants | 1.21% | 0.58 | 1.03 |
+| | Legal | 0.92% | 0.44 | 0.78 |
+| | Illegal* | 2.40% | 1.16 | 2.07 |
+| | US-born | 2.08% | 1 | |
+| | US-born whites | 1.17% | | 1 |
+| All arrival ages | All immigrants | 0.85% | 0.40 | 0.72 |
+| | Legal | 0.60% | 0.29 | 0.51 |
+| | Illegal* | 1.36% | 0.65 | 1.17 |
+| | US-born | 2.08% | 1 | |
+| | US-born whites | 1.17% | | 1 |
+
+*Includes ICE detention (counted as institutional group quarters)
