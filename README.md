@@ -101,4 +101,3 @@ MI definitions, men 18-54, raw odds ratios
 | US-born | 2.08% | 1 | |
 | US-born whites | 1.17% | | 1 |
 
-*Includes ICE detention (counted as institutional group quarters)

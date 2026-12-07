@@ -120,3 +120,66 @@ territory_counts %>%
             rate_pct            = 100 * incarcerated / population,
             pct_of_immigrants   = sum(pct_of_immigrants),
             pct_of_incarcerated = sum(pct_of_incarcerated))
+
+## Odds ratio by year: MI vs. corrected (arrived by 15) ------------------------------------
+summ = function(d, def) {
+  d %>%
+    group_by(year, nativity) %>%
+    summarise(population = sum(perwt), incarcerated = sum(perwt * incarc), .groups = "drop") %>%
+    mutate(definition = def)
+}
+
+or_by_year = bind_rows(
+  # MI: men, territory-born = foreign-born, everyone born outside states/DC arrived by 15
+  acs %>% filter(sex == 1, in_mi_by15) %>%
+    mutate(nativity = if_else(status_mi == "US-born", "US-born", "Foreign-born")) %>%
+    summ("MI: men, territories = foreign-born"),
+  # MI vs. whites: same sample, but US-born limited to non-Hispanic whites
+  acs %>% filter(sex == 1, in_mi_by15,
+                 status_mi != "US-born" | (race == 1 & hispan == 0)) %>%
+    mutate(nativity = if_else(status_mi == "US-born", "US-born", "Foreign-born")) %>%
+    summ("MI: vs. US-born non-Hispanic white men"),
+  # Corrected: men, territory-born = US-born, foreign-born arrived by 15
+  acs %>% filter(sex == 1, immig_status == "Native-born citizens" | (!is.na(arr_age) & arr_age <= 15)) %>%
+    mutate(nativity = if_else(immig_status == "Native-born citizens", "US-born", "Foreign-born")) %>%
+    summ("Corrected: men, territories = US-born"),
+  # Corrected: men + women
+  acs %>% filter(immig_status == "Native-born citizens" | (!is.na(arr_age) & arr_age <= 15)) %>%
+    mutate(nativity = if_else(immig_status == "Native-born citizens", "US-born", "Foreign-born")) %>%
+    summ("Corrected: men + women, territories = US-born")) %>%
+  mutate(odds = (incarcerated / population) / (1 - incarcerated / population)) %>%
+  group_by(definition, year) %>%
+  summarise(odds_ratio = odds[nativity == "Foreign-born"] / odds[nativity == "US-born"], .groups = "drop")
+
+write_csv(or_by_year, "results/odds_ratio_by_year_by15.csv")
+
+colors_def = c(
+  "MI: vs. US-born non-Hispanic white men"        = "#7C756D",
+  "MI: men, territories = foreign-born"           = "#C97703",
+  "Corrected: men, territories = US-born"         = "#3043B4",
+  "Corrected: men + women, territories = US-born" = "#0D0E51")
+
+linetypes_def = c(
+  "MI: vs. US-born non-Hispanic white men"        = "dotted",
+  "MI: men, territories = foreign-born"           = "dashed",
+  "Corrected: men, territories = US-born"         = "solid",
+  "Corrected: men + women, territories = US-born" = "solid")
+
+ggplot(or_by_year, aes(x = year, y = odds_ratio, color = definition, linetype = definition)) +
+  geom_hline(yintercept = 1, color = "gray60", linetype = "dashed") +
+  geom_hline(yintercept = 0.65, color = "#C97703", linetype = "dotted", linewidth = 1) +
+  annotate("text", x = 2020, y = 0.68, label = "MI pooled estimate (0.65)", hjust = 0, size = 7, color = "#C97703") +
+  geom_line(linewidth = 1.8) +
+  scale_color_manual(values = colors_def, breaks = names(colors_def)) +
+  scale_linetype_manual(values = linetypes_def, breaks = names(linetypes_def)) +
+  scale_x_continuous(breaks = seq(2008, 2024, by = 2), expand = c(0.02, 0)) +
+  scale_y_continuous(limits = c(0, 2), breaks = seq(0, 2, by = 0.25), expand = c(0.02, 0)) +
+  labs(
+    title = "Early-Arriving Immigrant vs. US-Born Incarceration Odds Ratio, 2008–2024",
+    subtitle = "Immigrants who arrived by age 15 (MI's main sample), ages 18–54",
+    x = NULL, y = NULL, color = NULL, linetype = NULL,
+    caption = "Source: ACS 2008–2024 via IPUMS. Incarceration = institutional group quarters. Raw odds ratios, no controls in Cato calculations.") +
+  guides(color = guide_legend(nrow = 4), linetype = guide_legend(nrow = 4)) +
+  theme_cato
+
+ggsave("results/odds_ratio_by_year_by15.png", width = 15, height = 10, device = png)
