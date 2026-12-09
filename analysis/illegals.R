@@ -782,3 +782,29 @@ print(wide_all, n = Inf, width = Inf)
 write_csv(wide_all,     "results/rate_by_year_x_arrival_all.csv")
 write_csv(wide_legal,   "results/rate_by_year_x_arrival_legal.csv")
 write_csv(wide_illegal, "results/rate_by_year_x_arrival_illegal.csv")
+
+# wghat if we legalized ALL of the non-criminal illegal immigrants???
+# 2024 only
+acs %>%
+  filter(year == 2024) %>%
+  mutate(immig_status = as.character(immig_status)) %>%
+  bind_rows(acs %>%
+              filter(year == 2024, immig_status != "Native-born citizens") %>%
+              mutate(immig_status = "All immigrants")) %>%
+  group_by(immig_status) %>%
+  summarize(pop          = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            rate_pct     = 100 * incarcerated / pop)
+
+acs %>%
+  filter(year == 2024, immig_status != "Native-born citizens") %>%
+  mutate(status_hypo = if_else(immig_status == "Illegal immigrants" & incarc == 0,
+                               "Legal immigrants", as.character(immig_status))) %>%
+  pivot_longer(c(immig_status, status_hypo), names_to = "scenario", values_to = "status") %>%
+  mutate(status = as.character(status)) %>%
+  bind_rows(mutate(., status = "All immigrants")) %>%
+  group_by(scenario, status) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            rate_pct     = 100 * incarcerated / population,
+            .groups = "drop")
