@@ -696,3 +696,89 @@ bind_rows(
   summarise(incarcerated_all = sum(perwt * incarc),
             incarcerated_pr  = sum(perwt * incarc * (bpl == 110)),
             pct_pr           = 100 * incarcerated_pr / incarcerated_all)
+
+# residual method check
+acs %>%
+  filter(year == 2024) %>%
+  group_by(immig_status) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            rate_100k    = 100000 * incarcerated / population)
+
+acs %>%
+  filter(year == 2024) %>%
+  group_by(immig_status) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            rate_oct    = incarcerated / population * 100)
+
+# gov workers and licensed occupations
+occ_licensed = c(2100, 3850, 3060, 3255, 3000, 3010, 3030, 3040, 3050, 3110, 3120, 3140, 3150,
+                 3160, 3200, 3210, 3220, 3230, 3245, 3250, 3256, 3258, 3260, 3310, 3500,
+                 2040, 2050, 2060, 2600, 2630, 2700, 2710, 2720, 2740, 2750, 2760,
+                 9800, 9810, 9820, 9830)
+occ_tech     = c(2200, 1005, 1006, 1007, 1010, 1020, 1030, 1050, 1060, 1105, 1106, 1107,
+                 1320, 1340, 1350, 1360, 1400, 1410, 1420, 1430, 1440, 1450, 1460, 1520, 1530)
+
+acs %>%
+  filter(year == 2024, citizen == 3) %>%                                   # noncitizens only
+  mutate(govt   = classwkrd %in% c(25, 27, 28),                            # govt (not armed forces, which Cato keeps)
+         occ    = occ2010 %in% c(occ_licensed, occ_tech),
+         either = govt | occ) %>%
+  summarise(noncitizens          = sum(perwt),
+            govt_workers         = sum(perwt * govt),
+            listed_occupations   = sum(perwt * occ),
+            either_tell          = sum(perwt * either),
+            either_coded_legal   = sum(perwt * either * (immig_status == "Legal immigrants")),
+            either_incarcerated  = sum(perwt * either * incarc))
+
+acs %>%
+  filter(year == 2024, citizen == 3, occ2010 %in% c(occ_licensed, occ_tech)) %>%
+  count(occ2010, wt = perwt, sort = TRUE) %>%
+  mutate(pct = 100 * n / sum(n)) %>%
+  head(15)
+
+## Incarceration rate by survey year x arrival year x legal status (2008-2024) ----------------
+imm = acs %>% filter(immig_status != "Native-born citizens", !is.na(yrimmig))
+
+imm_by_arrival = bind_rows(
+  imm %>% mutate(group = "All immigrants"),
+  imm %>% mutate(group = as.character(immig_status))) %>%
+  group_by(group, year, yrimmig) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            .groups = "drop") %>%
+  mutate(rate_pct = 100 * incarcerated / population)
+
+us_by_year = acs %>%
+  filter(immig_status == "Native-born citizens") %>%
+  group_by(year) %>%
+  summarise(population   = sum(perwt),
+            incarcerated = sum(perwt * incarc),
+            .groups = "drop") %>%
+  mutate(rate_pct = 100 * incarcerated / population,
+         group = "US-born", yrimmig = NA)
+
+rates_arrival_long = bind_rows(us_by_year, imm_by_arrival)
+write_csv(rates_arrival_long, "results/rate_by_year_x_arrival_status_long.csv")
+
+# Wide tables: rows = arrival year (US-born on top), columns = survey year, one table per group
+make_wide = function(grp) {
+  rates_arrival_long %>%
+    filter(group %in% c("US-born", grp)) %>%
+    mutate(row = if_else(group == "US-born", "US-born", as.character(yrimmig))) %>%
+    select(row, year, rate_pct) %>%
+    pivot_wider(names_from = year, values_from = rate_pct) %>%
+    arrange(row != "US-born", row)
+}
+
+wide_all     = make_wide("All immigrants")
+wide_legal   = make_wide("Legal immigrants")
+wide_illegal = make_wide("Illegal immigrants")
+
+print(wide_illegal, n = Inf, width = Inf)
+print(wide_all, n = Inf, width = Inf)
+
+write_csv(wide_all,     "results/rate_by_year_x_arrival_all.csv")
+write_csv(wide_legal,   "results/rate_by_year_x_arrival_legal.csv")
+write_csv(wide_illegal, "results/rate_by_year_x_arrival_illegal.csv")
